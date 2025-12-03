@@ -6,6 +6,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Support\Str;
+use App\Mail\PasswordResetMail; // Usaremos un nuevo Mailable
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\DB;
 
 
 class AuthController extends Controller
@@ -100,5 +106,81 @@ class AuthController extends Controller
             'status' => true,
             'message' => 'Sesión cerrada correctamente.'
         ], 200);
+    }
+
+
+    /**
+     * 4. Maneja la solicitud de restablecimiento de contraseña.
+     * Endpoint: POST /api/forgot-password
+     */
+    public function forgotPassword(Request $request)
+    {
+        $request->validate(['email' => 'required|email']);
+
+        // 1. Verificar si el usuario existe
+        $user = User::where('email', $request->email)->first();
+        if (!$user) {
+            // Devolvemos un mensaje genérico por seguridad (para evitar enumeración de usuarios)
+            return response()->json(['message' => 'Se ha enviado un enlace a su correo si la dirección existe en nuestros registros.'], 200);
+        }
+
+        // 2. Crear el token de restablecimiento de contraseña
+        $token = Str::random(64); // Generar un token único
+        
+        // Eliminar tokens antiguos para este usuario
+        DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+
+        // Insertar el nuevo token en la tabla
+        DB::table('password_reset_tokens')->insert([
+            'email' => $user->email,
+            'token' => Hash::make($token), // El token debe estar hasheado en la base de datos
+            'created_at' => now(),
+        ]);
+
+        // 3. Generar la URL completa del frontend (hardcodeada aquí por seguridad)
+        $url = 'http://localhost:5173/reset-password?email=' . urlencode($user->email) . '&token=' . $token;
+
+        // 4. Enviar el Mailable personalizado con la URL
+        Mail::to($user->email)->send(new PasswordResetMail($url));
+
+        return response()->json(['message' => 'Se ha enviado un enlace a su correo.'], 200);
+    }
+
+    /**
+     * 5. Maneja el restablecimiento de la contraseña.
+     * Endpoint: POST /api/reset-password
+     */
+    public function resetPassword(Request $request)
+    {
+        // 1. Validar los datos
+        $request->validate([
+            'token' => 'required',
+            'email' => 'required|email',
+            'password' => 'required|confirmed|min:8',
+        ]);
+
+        // 2. Llamar al PasswordBroker de Laravel para resetear la contraseña
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function (User $user, string $password) {
+                $user->forceFill([
+                    'password' => Hash::make($password),
+                ])->setRememberToken(Str::random(60)); // Opcional, pero buena práctica
+
+                $user->save();
+
+                event(new PasswordReset($user)); // Notifica al sistema
+            }
+        );
+
+        // 3. Manejar la respuesta
+        if ($status === Password::PASSWORD_RESET) {
+            return response()->json(['message' => __($status)], 200);
+        }
+
+        // 4. Si falla (ej. token inválido), devolver error
+        throw ValidationException::withMessages([
+            'email' => [__($status)],
+        ]);
     }
 }

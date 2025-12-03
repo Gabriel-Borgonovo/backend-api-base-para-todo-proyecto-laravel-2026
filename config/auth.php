@@ -96,6 +96,9 @@ return [
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
             'expire' => 60,
             'throttle' => 60,
+            // 💡 ESTO ES CLAVE para el frontend de React
+            'url' => 'http://localhost:5173/reset-password', // ¡Literalmente así!
+            // Esto generará un enlace como: http://localhost:5173/reset-password?token=...&email=...
         ],
     ],
 

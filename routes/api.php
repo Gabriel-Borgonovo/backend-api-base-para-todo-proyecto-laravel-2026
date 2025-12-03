@@ -6,16 +6,39 @@ use App\Http\Controllers\Api\UserRoleController;
 use App\Http\Controllers\AuthController;
 
 // Rutas públicas (por ahora, para probar)
-// En el futuro, estas deberían ir dentro de un grupo con middleware 'auth:sanctum'
+
 // Necesitas la ruta GET /sanctum/csrf-cookie antes de cualquier login POST
 Route::get('/sanctum/csrf-cookie', function () {
     return response('CSRF cookie set'); // El middleware ya hace el trabajo
+});
+
+// routes/api.php (Temporalmente)
+Route::get('/check-env', function () {
+    $frontend = env('FRONTEND_URL');
+    $auth_url = config('auth.passwords.users.url');
+    $api_url = env('APP_URL') . '/api/reset-password';
+
+    return response()->json([
+        'env_frontend_url' => $frontend,
+        'config_auth_url' => $auth_url,
+        'api_reset_password_url' => $api_url,
+        'message' => 'El enlace del correo debe usar config_auth_url, no la ruta API.'
+    ]);
 });
 
 // Ruta de Login/Logout
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/register', [AuthController::class, 'register']); // <-- RUTA DE REGISTRO AÑADIDA
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
+// 🔑 RUTAS PARA RECUPERACIÓN DE CONTRASEÑA 🔑
+
+// 1. Solicitar el enlace (POST al email)
+Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
+
+// 2. Restablecer la contraseña (POST con token y nueva contraseña)
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.reset');
+
+// Rutas protegidas para la administración de usuarios y roles
 
 Route::group(['prefix' => 'admin', 'middleware' => 'auth:sanctum'], function () {
      // Obtener lista de usuarios y sus roles
@@ -29,13 +52,3 @@ Route::group(['prefix' => 'admin', 'middleware' => 'auth:sanctum'], function () 
 });
 
 
-// Route::prefix('admin')->group(function () {
-//     // Obtener lista de usuarios y sus roles
-//     Route::get('/users', [UserRoleController::class, 'index']);
-    
-//     // Obtener lista de roles disponibles (para los selectores del front)
-//     Route::get('/roles', [UserRoleController::class, 'getRoles']);
-    
-//     // Asignar roles a un usuario específico
-//     Route::post('/users/{id}/roles', [UserRoleController::class, 'assignRole']);
-// });
