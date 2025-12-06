@@ -2,7 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\UserRoleController;
+use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\AuthController;
 
 // Rutas públicas (por ahora, para probar)
@@ -40,15 +40,22 @@ Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('
 
 // Rutas protegidas para la administración de usuarios y roles
 
-Route::group(['prefix' => 'admin', 'middleware' => 'auth:sanctum'], function () {
-     // Obtener lista de usuarios y sus roles
-    Route::get('/users', [UserRoleController::class, 'index']);
-    
+Route::group([
+    'prefix' => 'admin',
+    'middleware' => ['auth:sanctum']
+], function () {
+    // Obtener lista de usuarios y sus roles
+    Route::get('/users', [UserController::class, 'index']);
+
     // Obtener lista de roles disponibles (para los selectores del front)
-    Route::get('/roles', [UserRoleController::class, 'getRoles']);
-    
+    Route::get('/roles', [UserController::class, 'getRoles']);
+
     // Asignar roles a un usuario específico
-    Route::post('/users/{id}/roles', [UserRoleController::class, 'assignRole']);
+    Route::post('/users/{id}/roles', [UserController::class, 'assignRole']);
+
+    // NUEVA RUTA: Eliminación
+    Route::delete('/users/{user}', [UserController::class, 'destroyUser']);
+
 });
 
 
