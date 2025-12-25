@@ -100,7 +100,7 @@ class UserController extends Controller
             throw UnauthorizedException::forRoles(['Admin']);
         }
 
-        // 1. 🛡️ Guardrail: Evitar que un administrador se elimine a sí mismo
+        // 1.Guardrail: Evitar que un administrador se elimine a sí mismo
         if (Auth::check() && Auth::id() === $user->id) {
             return response()->json([
                 'message' => 'Prohibido: No puedes eliminar tu propia cuenta de administrador.',

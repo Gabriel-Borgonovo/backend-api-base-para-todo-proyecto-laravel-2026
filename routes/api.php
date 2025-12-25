@@ -3,7 +3,8 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\UserController;
-use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\RoleController;
 
 // Rutas públicas (por ahora, para probar)
 
@@ -38,6 +39,13 @@ Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
 // 2. Restablecer la contraseña (POST con token y nueva contraseña)
 Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.reset');
 
+// Rutas protegidas para el perfil del usuario
+Route::group(['middleware' => ['auth:sanctum']], function () {
+    Route::get('/profile', [AuthController::class, 'profile']);
+    Route::put('/profile', [AuthController::class, 'updateProfile']);
+});
+
+
 // Rutas protegidas para la administración de usuarios y roles
 
 Route::group([
@@ -55,6 +63,22 @@ Route::group([
 
     // NUEVA RUTA: Eliminación
     Route::delete('/users/{user}', [UserController::class, 'destroyUser']);
+
+
+    // RUTAS DE ROLES (CRUD)
+    // ----------------------------------------------------
+
+    // GET (Listar)
+    Route::get('all-roles', [RoleController::class, 'index']);
+
+    // POST (Crear)
+    Route::post('all-roles', [RoleController::class, 'store']);
+
+    // PUT/PATCH (Editar) - Usamos {role} como parámetro
+    Route::put('all-roles/{role}', [RoleController::class, 'update']);
+
+    // DELETE (Eliminar) - Usamos {role} como parámetro
+    Route::delete('all-roles/{id}', [RoleController::class, 'destroy']);
 
 });
 

@@ -43,7 +43,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (\Throwable $e, Request $request) {
             if ($request->is('api/*')) {
                 // Determina el código de estado HTTP. Por defecto 500 para un error no capturado.
-                $statusCode = method_exists($e, 'getStatusCode') ? $e->getStatusCode() : 500;
+                $statusCode = ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) 
+                ? $e->getStatusCode() 
+                : 500;
 
                 // Si estamos en modo debug, mostramos el mensaje de la excepción para facilitar la depuración.
                 $message = config('app.debug') ? $e->getMessage() : 'Error interno del servidor.';

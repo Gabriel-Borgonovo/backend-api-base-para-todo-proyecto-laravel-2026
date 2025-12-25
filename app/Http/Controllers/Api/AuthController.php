@@ -1,6 +1,7 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
+use App\Http\Controllers\Controller;
 use App\Models\User; // Asumo que tu modelo de usuario es App\Models\User
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,8 +14,8 @@ use App\Mail\PasswordResetMail; // Usaremos un nuevo Mailable
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\DB;
 
-
 class AuthController extends Controller
+
 {
     /**
      * 1. Maneja el intento de login y genera el token de Sanctum.
@@ -45,11 +46,23 @@ class AuthController extends Controller
         // Generamos el token. 'auth-token' es el nombre del token.
         $token = $user->createToken('auth-token')->plainTextToken;
 
+        // SOLUCIÓN CLAVE: Creamos un array asociativo con la estructura exacta que el frontend espera.
+        $userResponseData = [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            // Usamos getRoleNames()->toArray() para asegurarnos de que solo sean strings
+            'roles' => $user->getRoleNames()->toArray(), 
+        ];
+
         return response()->json([
             'status' => true,
             'message' => 'Login exitoso',
-            'user' => $user, // Devolvemos el objeto del usuario
-            'token' => $token, // Devolvemos el token en texto plano
+            
+            // Reemplazamos 'user' => $user (objeto completo) por el array estructurado
+            'user' => $userResponseData, 
+            
+            'token' => $token,
         ], 200);
     }
 
