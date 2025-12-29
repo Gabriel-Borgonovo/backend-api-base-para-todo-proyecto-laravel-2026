@@ -59,7 +59,18 @@ return [
             'throw' => false,
             'report' => false,
         ],
-
+       'custom' => [
+            'driver' => 'local',
+            // 💡 Lógica Dinámica:
+            // Si estamos en local, guarda en la carpeta 'public' estándar de Laravel.
+            // Si estamos en producción (Hostinger), guarda en '../public_html'.
+            'root' => env('APP_ENV') === 'local' 
+                        ? public_path() 
+                        : public_path('../public_html'),
+                        
+            'url' => env('APP_URL'),
+            'visibility' => 'public',
+        ],
     ],
 
     /*

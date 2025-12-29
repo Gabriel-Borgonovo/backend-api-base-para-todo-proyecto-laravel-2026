@@ -53,6 +53,7 @@ class AuthController extends Controller
             'email' => $user->email,
             // Usamos getRoleNames()->toArray() para asegurarnos de que solo sean strings
             'roles' => $user->getRoleNames()->toArray(), 
+            'profile_image_url' => $user->profile_image_url,
         ];
 
         return response()->json([
@@ -195,5 +196,63 @@ class AuthController extends Controller
         throw ValidationException::withMessages([
             'email' => [__($status)],
         ]);
+    }
+
+        /**
+     * Obtiene los datos del perfil del usuario autenticado.
+     */
+    public function profile(Request $request)
+    {
+        return response()->json([
+            'status' => true,
+            'user' => $request->user()
+        ], 200);
+    }
+
+    /**
+     * Actualiza la información personal y la imagen de perfil (Especial Hostinger).
+     */
+    public function updateProfile(Request $request)
+    {
+        $user = $request->user();
+
+        // 1. Validación
+        $validatedData = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                \Illuminate\Validation\Rule::unique('users')->ignore($user->id),
+            ],
+            'profile_image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048', 
+        ]);
+
+        // 2. Gestión de la Imagen con Disco Personalizado
+        if ($request->hasFile('profile_image')) {
+            // Eliminar la imagen anterior del disco 'custom' si existe
+            if ($user->profile_image) {
+                \Illuminate\Support\Facades\Storage::disk('custom')->delete($user->profile_image);
+            }
+
+            // Guardar la nueva imagen directamente en public_html/avatars
+            // El método store() devuelve la ruta relativa dentro del disco
+            $path = $request->file('profile_image')->store('avatars', 'custom');
+            $validatedData['profile_image'] = $path;
+        }
+
+        // 3. Actualización de la base de datos
+       $user->update($validatedData);
+
+        // 💡 IMPORTANTE: Obtenemos los nombres de los roles explícitamente
+        $userArray = $user->toArray();
+        $userArray['roles'] = $user->getRoleNames(); // Esto devuelve ['Admin', 'User']
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Perfil actualizado correctamente.',
+            'user' => $userArray // Enviamos el array con los roles simplificados
+        ], 200);
     }
 }

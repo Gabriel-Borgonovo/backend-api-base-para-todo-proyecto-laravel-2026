@@ -9,10 +9,11 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-    public function up(): void
+   public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            //
+            // Almacenaremos la ruta del archivo (string) y será opcional (nullable)
+            $table->string('profile_image')->nullable()->after('email');
         });
     }
 
