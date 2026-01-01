@@ -255,4 +255,34 @@ class AuthController extends Controller
             'user' => $userArray // Enviamos el array con los roles simplificados
         ], 200);
     }
+
+
+    public function updatePassword(Request $request)
+    {
+        // 1. Validación
+        $request->validate([
+            'current_password' => ['required', 'current_password'], // Valida contra la clave real del user
+            'password' => [
+                'required', 
+                'confirmed', 
+                \Illuminate\Validation\Rules\Password::min(8) // Mínimo 8 caracteres
+            ],
+        ], [
+            // Mensajes personalizados opcionales
+            'current_password' => 'La contraseña actual no es correcta.',
+            'password.confirmed' => 'Las nuevas contraseñas no coinciden.',
+        ]);
+
+        // 2. Actualización
+        $user = $request->user();
+        $user->password = Hash::make($request->password);
+        $user->save();
+
+        // 3. Respuesta
+        return response()->json([
+            'status' => true,
+            'message' => 'Contraseña actualizada correctamente.'
+        ]);
+    }
+
 }

@@ -43,6 +43,8 @@ Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('
 Route::group(['middleware' => ['auth:sanctum']], function () {
     Route::get('/profile', [AuthController::class, 'profile']);
     Route::put('/profile', [AuthController::class, 'updateProfile']);
+    // Nueva ruta para la contraseña vinculada al AuthController
+    Route::put('/profile/password', [AuthController::class, 'updatePassword']);
 });
 
 
