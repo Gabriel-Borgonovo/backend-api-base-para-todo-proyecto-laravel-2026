@@ -17,14 +17,17 @@ class RoleController extends Controller
      * GET /admin/all-roles
      * Devuelve una lista de todos los roles del sistema.
      */
-    public function index(Request $request)
+   public function index(Request $request)
     {
-        // 1. APLICAR SEGURIDAD (Homologado: Lanza excepción si no es Admin)
+        // 1. APLICAR SEGURIDAD
         if (!$request->user()->hasRole('Admin')) {
             throw UnauthorizedException::forRoles(['Admin']);
         }
 
-        $roles = Role::select('id', 'name')->get();
+        // 2. CARGAR ROLES CON SUS PERMISOS
+        // Usamos with('permissions') para traer la relación y evitar el problema de N+1 consultas
+        $roles = Role::with('permissions:id,name')->get(['id', 'name']);
+
         return response()->json($roles);
     }
 
@@ -113,5 +116,36 @@ class RoleController extends Controller
         $role->delete();
 
         return response()->noContent();
+    }
+
+
+    /**
+     * Asigna una lista de permisos a un rol específico.
+     * POST /admin/all-roles/{id}/permissions
+     */
+    public function givePermissions(Request $request, $id)
+    {
+        // 1. Verificación de seguridad
+        if (!$request->user()->hasRole('Admin')) {
+            return response()->json(['message' => 'No autorizado'], 403);
+        }
+
+        $role = Role::findOrFail($id);
+        
+        // 2. Validación flexible
+        // Cambiamos 'required' por 'present' para permitir arrays vacíos []
+        $validated = $request->validate([
+            'permissions'   => 'present|array', 
+            'permissions.*' => 'string|exists:permissions,name',
+        ]);
+
+        // 3. Sincronización
+        // Si enviamos un array vacío, Spatie elimina todas las relaciones previas
+        $role->syncPermissions($validated['permissions']);
+
+        return response()->json([
+            'message' => 'Permisos sincronizados correctamente.',
+            'role'    => $role->load('permissions:id,name')
+        ]);
     }
 }

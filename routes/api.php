@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\RoleController;
+use App\Http\Controllers\Api\PermissionController;
 
 // Rutas públicas (por ahora, para probar)
 
@@ -81,6 +82,15 @@ Route::group([
 
     // DELETE (Eliminar) - Usamos {role} como parámetro
     Route::delete('all-roles/{id}', [RoleController::class, 'destroy']);
+
+    // Asignar permisos a un rol específico
+    Route::post('all-roles/{id}/permissions', [RoleController::class, 'givePermissions']);
+
+    // RUTAS DE PERMISOS (CRUD)
+    // ----------------------------------------------------
+    Route::get('permissions', [PermissionController::class, 'index']);
+    Route::post('permissions', [PermissionController::class, 'store']);
+    Route::delete('permissions/{id}', [PermissionController::class, 'destroy']);
 
 });
 
