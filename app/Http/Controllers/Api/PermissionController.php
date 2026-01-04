@@ -14,14 +14,36 @@ class PermissionController extends Controller
     /**
      * Listar todos los permisos.
      */
-    public function index(Request $request)
+   public function index(Request $request)
     {
         if (!$request->user()->hasRole('Admin')) {
             throw UnauthorizedException::forRoles(['Admin']);
         }
 
-        $permissions = Permission::select('id', 'name', 'guard_name')->get();
-        return response()->json($permissions);
+        $search = $request->query('search');
+
+        $permissions = Permission::select('id', 'name', 'guard_name')
+            ->when($search, function ($query, $search) {
+                return $query->where('name', 'like', "%{$search}%")
+                            ->orWhere('guard_name', 'like', "%{$search}%");
+            })
+            ->latest()
+            ->paginate(7)
+            ->withQueryString();
+
+        // Si quieres estar 100% seguro de lo que envías:
+        return response()->json([
+            'data'         => $permissions->items(),
+            'current_page' => $permissions->currentPage(),
+            'last_page'    => $permissions->lastPage(),
+            'total'        => $permissions->total(),
+        ]);
+    }
+
+    public function listAll() 
+    {
+        // Devolvemos solo ID y Nombre, sin paginación
+        return response()->json(Permission::select('id', 'name')->get());
     }
 
     /**
@@ -46,6 +68,37 @@ class PermissionController extends Controller
             'message' => 'Permiso creado con éxito.',
             'permission' => $permission
         ], Response::HTTP_CREATED);
+    }
+
+    /**
+     * Actualizar un permiso existente.
+     */
+    public function update(Request $request, $id)
+    {
+        if (!$request->user()->hasRole('Admin')) {
+            throw UnauthorizedException::forRoles(['Admin']);
+        }
+
+        $permission = Permission::findOrFail($id);
+
+        $validated = $request->validate([
+            // Validamos que sea único pero ignoramos el ID del permiso actual
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('permissions', 'name')->ignore($permission->id),
+            ],
+        ]);
+
+        $permission->update([
+            'name' => $validated['name'],
+        ]);
+
+        return response()->json([
+            'message' => 'Permiso actualizado con éxito.',
+            'permission' => $permission
+        ]);
     }
 
     /**

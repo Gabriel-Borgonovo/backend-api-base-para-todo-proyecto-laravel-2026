@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 use Spatie\Permission\Models\Role;
 use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\Exceptions\UnauthorizedException; // ⬅️ ¡Importante!
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
@@ -18,19 +20,28 @@ class UserController extends Controller
      */
     public function index(Request $request)
     {
-        // 1. Verificar el rol en el controlador
+        // Seguridad
         if (!$request->user()->hasRole('Admin')) {
-            // 2. Lanzar la excepción de Spatie manualmente.
-            // Esto asegura que tu lógica en bootstrap/app.php la capture correctamente.
             throw UnauthorizedException::forRoles(['Admin']);
         }
-        
-        // --- Lógica de negocio (Solo si el usuario es 'admin') ---
-        $users = User::with('roles')->get();
-        
+
+        $search = $request->query('search');
+
+        $users = User::with('roles:id,name') // Cargamos los roles de cada usuario
+            ->select('id', 'name', 'email', 'created_at')
+            ->when($search, function ($query, $search) {
+                return $query->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%");
+            })
+            ->latest()
+            ->paginate(10);
+
         return response()->json([
-            'status' => true,
-            'users' => $users
+            'data'         => $users->items(),
+            'current_page' => $users->currentPage(),
+            'last_page'    => $users->lastPage(),
+            'total'        => $users->total(),
+            'per_page'     => $users->perPage(),
         ]);
     }
 
@@ -85,6 +96,47 @@ class UserController extends Controller
             'message' => 'Roles actualizados correctamente',
             'user' => $user->load('roles') // Devolvemos el usuario actualizado
         ], 200);
+    }
+
+
+    /**
+     * 4. Crear un nuevo usuario y asignar roles
+     */
+    public function store(Request $request)
+    {
+        // Seguridad: Solo Admin
+        if (!$request->user()->hasRole('Admin')) {
+            throw UnauthorizedException::forRoles(['Admin']);
+        }
+
+        $request->validate([
+            'name'     => 'required|string|max:255',
+            'email'    => 'required|string|email|max:255|unique:users',
+            'password' => 'required|string|min:8',
+            'roles'    => 'required|array',
+            'roles.*'  => 'exists:roles,name'
+        ]);
+
+        try {
+            return DB::transaction(function () use ($request) {
+                $user = User::create([
+                    'name'     => $request->name,
+                    'email'    => $request->email,
+                    'password' => Hash::make($request->password),
+                ]);
+
+                // Sincronizar los roles seleccionados
+                $user->syncRoles($request->roles);
+
+                return response()->json([
+                    'status'  => true,
+                    'message' => 'Usuario creado exitosamente',
+                    'user'    => $user->load('roles')
+                ], 201);
+            });
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'Error al crear el usuario'], 500);
+        }
     }
 
 

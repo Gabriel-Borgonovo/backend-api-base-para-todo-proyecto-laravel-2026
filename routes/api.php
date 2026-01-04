@@ -51,47 +51,39 @@ Route::group(['middleware' => ['auth:sanctum']], function () {
 
 // Rutas protegidas para la administración de usuarios y roles
 
+// Rutas protegidas para la administración de usuarios y roles
 Route::group([
     'prefix' => 'admin',
     'middleware' => ['auth:sanctum']
 ], function () {
-    // Obtener lista de usuarios y sus roles
+
+    // --- SECCIÓN USUARIOS ---
     Route::get('/users', [UserController::class, 'index']);
-
-    // Obtener lista de roles disponibles (para los selectores del front)
-    Route::get('/roles', [UserController::class, 'getRoles']);
-
-    // Asignar roles a un usuario específico
+    Route::post('/users', [UserController::class, 'store']);
+    Route::delete('/users/{user}', [UserController::class, 'destroyUser']);
+    
+    // Movida para que coincida con tu frontend: /api/admin/users/roles
+    Route::get('/users/roles', [UserController::class, 'getRoles']); 
+    
+    // Asignar roles
     Route::post('/users/{id}/roles', [UserController::class, 'assignRole']);
 
-    // NUEVA RUTA: Eliminación
-    Route::delete('/users/{user}', [UserController::class, 'destroyUser']);
 
-
-    // RUTAS DE ROLES (CRUD)
-    // ----------------------------------------------------
-
-    // GET (Listar)
+    // --- SECCIÓN ROLES (CRUD) ---
+    // Nota: Mantienes 'all-roles' para no chocar con el prefijo anterior
     Route::get('all-roles', [RoleController::class, 'index']);
-
-    // POST (Crear)
+    Route::get('all-roles/list-all', [RoleController::class, 'listAll']); // Sugerido: añadir listAll aquí también
     Route::post('all-roles', [RoleController::class, 'store']);
-
-    // PUT/PATCH (Editar) - Usamos {role} como parámetro
     Route::put('all-roles/{role}', [RoleController::class, 'update']);
-
-    // DELETE (Eliminar) - Usamos {role} como parámetro
     Route::delete('all-roles/{id}', [RoleController::class, 'destroy']);
-
-    // Asignar permisos a un rol específico
     Route::post('all-roles/{id}/permissions', [RoleController::class, 'givePermissions']);
 
-    // RUTAS DE PERMISOS (CRUD)
-    // ----------------------------------------------------
+    // --- SECCIÓN PERMISOS ---
     Route::get('permissions', [PermissionController::class, 'index']);
+    Route::get('permissions/list-all', [PermissionController::class, 'listAll']);
     Route::post('permissions', [PermissionController::class, 'store']);
+    Route::put('permissions/{id}', [PermissionController::class, 'update']);
     Route::delete('permissions/{id}', [PermissionController::class, 'destroy']);
-
 });
 
 

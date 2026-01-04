@@ -17,18 +17,34 @@ class RoleController extends Controller
      * GET /admin/all-roles
      * Devuelve una lista de todos los roles del sistema.
      */
-   public function index(Request $request)
+  public function index(Request $request)
     {
-        // 1. APLICAR SEGURIDAD
+        // 1. SEGURIDAD
         if (!$request->user()->hasRole('Admin')) {
             throw UnauthorizedException::forRoles(['Admin']);
         }
 
-        // 2. CARGAR ROLES CON SUS PERMISOS
-        // Usamos with('permissions') para traer la relación y evitar el problema de N+1 consultas
-        $roles = Role::with('permissions:id,name')->get(['id', 'name']);
+        // 2. FILTRO DE BÚSQUEDA
+        $search = $request->query('search');
 
-        return response()->json($roles);
+        // 3. CONSULTA CON RELACIONES Y PAGINACIÓN
+        $roles = Role::with('permissions:id,name')
+            ->select('id', 'name')
+            ->when($search, function ($query, $search) {
+                return $query->where('name', 'like', "%{$search}%");
+            })
+            ->latest()
+            ->paginate(7)
+            ->withQueryString();
+
+        // 4. ESTRUCTURA PERSONALIZADA (Igual a la de Permisos)
+        return response()->json([
+            'data'         => $roles->items(),
+            'current_page' => $roles->currentPage(),
+            'last_page'    => $roles->lastPage(),
+            'total'        => $roles->total(),
+            'per_page'     => $roles->perPage(),
+        ]);
     }
 
     /**
