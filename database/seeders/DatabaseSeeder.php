@@ -13,17 +13,21 @@ class DatabaseSeeder extends Seeder
     /**
      * Seed the application's database.
      */
-    public function run(): void
+   public function run(): void
     {
-        // User::factory(10)->create();
-        // Crear Roles
-        \Spatie\Permission\Models\Role::create(['name' => 'Admin']);
+        // 1. Crear Roles (guardamos el de Admin en una variable)
+        $adminRole = \Spatie\Permission\Models\Role::create(['name' => 'Admin']);
         \Spatie\Permission\Models\Role::create(['name' => 'Editor']);
         \Spatie\Permission\Models\Role::create(['name' => 'Visitante']);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        // 2. Crear tu usuario administrador
+        $user = User::factory()->create([
+            'name' => 'Gabriel',
+            'email' => 'gabriel@gmail.com', // Pon el que usarás para loguearte
+            'password' => bcrypt('12345678'), // Es mejor definirlo aquí
         ]);
+
+        // 3. ASIGNAR EL ROL (Paso clave)
+        $user->assignRole($adminRole);
     }
 }

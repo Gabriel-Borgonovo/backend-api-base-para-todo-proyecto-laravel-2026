@@ -53,16 +53,28 @@ class User extends Authenticatable
      * Accesor para obtener la URL completa de la imagen de perfil.
      * Optimizado para Hostinger (Disco Custom).
      */
+//    protected function profileImageUrl(): Attribute
+//     {
+//         return Attribute::get(function () {
+//             if ($this->profile_image) {
+//                 // asset() genera la URL correcta basándose en APP_URL 
+//                 // ya sea en local (localhost:8000) o producción (tusitio.com)
+//                 return asset($this->profile_image);
+//             }
+
+//             return "https://ui-avatars.com/api/?name=" . urlencode($this->name);
+//         });
+//     }
+
    protected function profileImageUrl(): Attribute
     {
         return Attribute::get(function () {
             if ($this->profile_image) {
-                // asset() genera la URL correcta basándose en APP_URL 
-                // ya sea en local (localhost:8000) o producción (tusitio.com)
-                return asset($this->profile_image);
+                // Usamos asset() para asegurar que pegue el APP_URL completo al inicio
+                return asset('storage/' . $this->profile_image);
             }
 
-            return "https://ui-avatars.com/api/?name=" . urlencode($this->name);
+            return "https://ui-avatars.com/api/?name=" . urlencode($this->name) . "&color=7F9CF5&background=EBF4FF";
         });
     }
 }

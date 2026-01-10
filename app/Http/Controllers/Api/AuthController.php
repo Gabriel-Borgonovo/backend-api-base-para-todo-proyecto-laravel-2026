@@ -53,7 +53,10 @@ class AuthController extends Controller
             'email' => $user->email,
             // Usamos getRoleNames()->toArray() para asegurarnos de que solo sean strings
             'roles' => $user->getRoleNames()->toArray(), 
-            'profile_image_url' => $user->profile_image_url,
+            // CAMBIO: Forzamos asset() para evitar rutas relativas
+            'profile_image_url' => $user->profile_image 
+                ? asset('storage/' . $user->profile_image) 
+                : "https://ui-avatars.com/api/?name=" . urlencode($user->name),
         ];
 
         return response()->json([
@@ -203,58 +206,128 @@ class AuthController extends Controller
      */
     public function profile(Request $request)
     {
+        $user = $request->user();
+        
+        // Estructuramos igual que en el login
+        $userArray = [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'roles' => $user->getRoleNames()->toArray(),
+            'profile_image_url' => $user->profile_image 
+                ? asset('storage/' . $user->profile_image) 
+                : "https://ui-avatars.com/api/?name=" . urlencode($user->name),
+        ];
+
         return response()->json([
             'status' => true,
-            'user' => $request->user()
+            'user' => $userArray
         ], 200);
     }
 
+
+
+
+
+
+
+
+
     /**
      * Actualiza la información personal y la imagen de perfil (Especial Hostinger).
+     */
+    // public function updateProfile(Request $request)
+    // {
+    //     $user = $request->user();
+
+    //     // 1. Validación
+    //     $validatedData = $request->validate([
+    //         'name' => 'required|string|max:255',
+    //         'email' => [
+    //             'required',
+    //             'string',
+    //             'email',
+    //             'max:255',
+    //             \Illuminate\Validation\Rule::unique('users')->ignore($user->id),
+    //         ],
+    //         'profile_image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048', 
+    //     ]);
+
+    //     // 2. Gestión de la Imagen con Disco Personalizado
+    //     if ($request->hasFile('profile_image')) {
+    //         // Eliminar la imagen anterior del disco 'custom' si existe
+    //         if ($user->profile_image) {
+    //             \Illuminate\Support\Facades\Storage::disk('custom')->delete($user->profile_image);
+    //         }
+
+    //         // Guardar la nueva imagen directamente en public_html/avatars
+    //         // El método store() devuelve la ruta relativa dentro del disco
+    //         $path = $request->file('profile_image')->store('avatars', 'custom');
+    //         $validatedData['profile_image'] = $path;
+    //     }
+
+    //     // 3. Actualización de la base de datos
+    //    $user->update($validatedData);
+
+    //     // 💡 IMPORTANTE: Obtenemos los nombres de los roles explícitamente
+    //     $userArray = $user->toArray();
+    //     $userArray['roles'] = $user->getRoleNames(); // Esto devuelve ['Admin', 'User']
+
+    //     return response()->json([
+    //         'status' => true,
+    //         'message' => 'Perfil actualizado correctamente.',
+    //         'user' => $userArray // Enviamos el array con los roles simplificados
+    //     ], 200);
+    // }
+
+    /**
+     * Update Profile - Estándar Laravel.
      */
     public function updateProfile(Request $request)
     {
         $user = $request->user();
 
-        // 1. Validación
         $validatedData = $request->validate([
             'name' => 'required|string|max:255',
             'email' => [
-                'required',
-                'string',
-                'email',
-                'max:255',
+                'required', 'string', 'email', 'max:255',
                 \Illuminate\Validation\Rule::unique('users')->ignore($user->id),
             ],
             'profile_image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048', 
         ]);
 
-        // 2. Gestión de la Imagen con Disco Personalizado
         if ($request->hasFile('profile_image')) {
-            // Eliminar la imagen anterior del disco 'custom' si existe
             if ($user->profile_image) {
-                \Illuminate\Support\Facades\Storage::disk('custom')->delete($user->profile_image);
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($user->profile_image);
             }
-
-            // Guardar la nueva imagen directamente en public_html/avatars
-            // El método store() devuelve la ruta relativa dentro del disco
-            $path = $request->file('profile_image')->store('avatars', 'custom');
+            $path = $request->file('profile_image')->store('avatars', 'public');
             $validatedData['profile_image'] = $path;
         }
 
-        // 3. Actualización de la base de datos
-       $user->update($validatedData);
+        $user->update($validatedData);
 
-        // 💡 IMPORTANTE: Obtenemos los nombres de los roles explícitamente
+        // 🔥 CAMBIO CRÍTICO: Usamos asset() en lugar de Storage::url()
         $userArray = $user->toArray();
-        $userArray['roles'] = $user->getRoleNames(); // Esto devuelve ['Admin', 'User']
+        $userArray['roles'] = $user->getRoleNames();
+        $userArray['profile_image_url'] = $user->profile_image 
+            ? asset('storage/' . $user->profile_image) 
+            : "https://ui-avatars.com/api/?name=" . urlencode($user->name);
 
         return response()->json([
             'status' => true,
             'message' => 'Perfil actualizado correctamente.',
-            'user' => $userArray // Enviamos el array con los roles simplificados
+            'user' => $userArray
         ], 200);
     }
+
+
+
+
+
+
+
+
+
 
 
     public function updatePassword(Request $request)

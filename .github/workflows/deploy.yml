@@ -1,0 +1,37 @@
+name: Deploy to Hostinger
+
+on:
+  push:
+    branches: [ master ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          port: ${{ secrets.SSH_PORT }}
+          script: |
+            cd domains/app2026.migbweb.com
+            git pull origin master
+            composer install --no-dev --optimize-autoloader
+            
+            # 🔥 Cambiamos esta línea para limpiar la DB y ejecutar el Seeder del Admin
+            php artisan migrate:fresh --seed --force
+            
+            php artisan config:clear
+            php artisan route:clear
+            php artisan view:clear
+            
+            # Aseguramos el enlace simbólico
+            php artisan storage:link || true
+            
+            # Permisos de carpetas (Vital en Hostinger)
+            chmod -R 775 storage bootstrap/cache
