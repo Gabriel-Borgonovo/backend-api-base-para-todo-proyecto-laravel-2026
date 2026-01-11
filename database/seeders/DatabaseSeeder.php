@@ -20,11 +20,12 @@ class DatabaseSeeder extends Seeder
         \Spatie\Permission\Models\Role::create(['name' => 'Editor']);
         \Spatie\Permission\Models\Role::create(['name' => 'Visitante']);
 
-        // 2. Crear tu usuario administrador
-        $user = User::factory()->create([
+        // 2. Crear tu usuario administrador MANUALMENTE
+        $user = \App\Models\User::create([
             'name' => 'Gabriel',
-            'email' => 'gabriel@gmail.com', // Pon el que usarás para loguearte
-            'password' => bcrypt('12345678'), // Es mejor definirlo aquí
+            'email' => 'gabriel@gmail.com',
+            'password' => bcrypt('12345678'),
+            'email_verified_at' => now(),
         ]);
 
         // 3. ASIGNAR EL ROL (Paso clave)
