@@ -19,10 +19,24 @@ jobs:
           password: ${{ secrets.SSH_PASSWORD }}
           port: ${{ secrets.SSH_PORT }}
           script: |
-            echo "--- ¿DÓNDE ESTOY? ---"
-            pwd
-            echo "--- ¿QUÉ CARPETAS HAY AQUÍ? ---"
-            ls -d domains/app2026.migbweb.com/* echo "--- INTENTANDO ENTRAR ---"
-            cd domains/app2026.migbweb.com && pwd || echo "FALLÓ EL CD"
-            echo "--- ESTADO DE GIT ---"
-            git status
+            # 1. Entrar a la carpeta (Usamos la ruta completa por seguridad)
+            cd $HOME/domains/app2026.migbweb.com
+            
+            # 2. LIMPIEZA TOTAL: Forzamos a Git a ignorar los cambios de cache y resetearse
+            git fetch --all
+            git reset --hard origin/master
+            git clean -fd  # Esto borra archivos temporales que bloquean el pull
+            
+            # 3. Instalación de dependencias
+            composer install --no-dev --optimize-autoloader --no-interaction
+            
+            # 4. Actualización segura de Base de Datos
+            php artisan migrate --force
+            
+            # 5. Limpieza profunda de todas las cachés de Laravel
+            php artisan optimize:clear
+            php artisan view:clear
+            php artisan config:cache
+            
+            # 6. Permisos (Vital para que Hostinger no bloquee la escritura)
+            chmod -R 775 storage bootstrap/cache
