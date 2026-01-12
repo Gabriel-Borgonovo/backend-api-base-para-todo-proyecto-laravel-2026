@@ -19,16 +19,23 @@ jobs:
           password: ${{ secrets.SSH_PASSWORD }}
           port: ${{ secrets.SSH_PORT }}
           script: |
+            # 1. Entrar a la carpeta del proyecto
             cd domains/app2026.migbweb.com
-            git pull origin master
+            
+            # 2. Forzar actualización de archivos (esto arregla lo del cartel naranja)
+            git fetch --all
+            git reset --hard origin/master
+            
+            # 3. Instalar librerías de PHP (Solo si hay cambios en composer.json)
             composer install --no-dev --optimize-autoloader --no-interaction
             
-            # Mantenemos tu automatización de limpieza y seed
-            php artisan migrate:fresh --seed --force
+            # 4. Actualizar Base de Datos de forma SEGURA (Solo cambios nuevos)
+            php artisan migrate --force
             
-            php artisan config:clear
-            php artisan route:clear
+            # 5. Limpiar y optimizar cachés para ver cambios al instante
+            php artisan config:cache
+            php artisan route:cache
             php artisan view:clear
             
-            php artisan storage:link || true
+            # 6. Corregir permisos de carpetas internas
             chmod -R 775 storage bootstrap/cache
