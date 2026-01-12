@@ -20,6 +20,13 @@
         @endif
     </head>
     <body class="bg-[#FDFDFC] dark:bg-[#0a0a0a] text-[#1b1b18] flex p-6 lg:p-8 items-center lg:justify-center min-h-screen flex-col">
+        
+        <h1 style="color: #ff5500; text-align: center; padding: 20px; border: 2px solid #ff5500;">
+            🚀 ¡DESPLIEGUE AUTOMÁTICO FUNCIONANDO! 🚀
+            <br>
+            <small>Última actualización: {{ now()->format('H:i:s') }}</small>
+        </h1>
+        
         <header class="w-full lg:max-w-4xl max-w-[335px] text-sm mb-6 not-has-[nav]:hidden">
             @if (Route::has('login'))
                 <nav class="flex items-center justify-end gap-4">
