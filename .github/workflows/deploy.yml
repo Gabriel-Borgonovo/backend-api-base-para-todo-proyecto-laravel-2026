@@ -1,37 +1,36 @@
-name: Deploy to Hostinger
+name: Deploy Laravel to Hostinger
 
 on:
   push:
-    branches: [ master ]
+    branches: [ master ] # O "main" si usas esa
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
-
       - name: Deploy via SSH
         uses: appleboy/ssh-action@master
         with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          password: ${{ secrets.SSH_PASSWORD }}
-          port: ${{ secrets.SSH_PORT }}
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          password: ${{ secrets.PASSWORD }}
+          port: ${{ secrets.PORT }}
           script: |
             cd domains/app2026.migbweb.com
+            
+            # 1. Bajar los cambios de GitHub
             git pull origin master
-            composer install --no-dev --optimize-autoloader
             
-            # 🔥 Cambiamos esta línea para limpiar la DB y ejecutar el Seeder del Admin
-            php artisan migrate:fresh --seed --force
+            # 2. Instalar dependencias (solo si es necesario, pero seguro)
+            # composer install --no-dev --optimize-autoloader --no-interaction
             
-            php artisan config:clear
-            php artisan route:clear
-            php artisan view:clear
+            # 3. Ejecutar migraciones sin preguntar (importante el --force)
+            php artisan migrate --force
             
-            # Aseguramos el enlace simbólico
-            php artisan storage:link || true
+            # 4. Limpiar y optimizar la caché
+            php artisan config:cache
+            php artisan route:cache
+            php artisan view:cache
             
-            # Permisos de carpetas (Vital en Hostinger)
-            chmod -R 775 storage bootstrap/cache
+            # 5. Reiniciar permisos por si acaso
+            php artisan permission:cache-reset
