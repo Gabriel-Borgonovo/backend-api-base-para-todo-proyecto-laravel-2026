@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\PermissionController;
+use App\Http\Controllers\Api\CategoryController; // <-- NUEVO CONTROLADOR DE CATEGORÍAS
 
 // Rutas públicas (por ahora, para probar)
 
@@ -84,6 +85,13 @@ Route::group([
     Route::post('permissions', [PermissionController::class, 'store']);
     Route::put('permissions/{id}', [PermissionController::class, 'update']);
     Route::delete('permissions/{id}', [PermissionController::class, 'destroy']);
+
+    // ---NUEVA SECCIÓN: CATEGORÍAS DE COMERCIOS ---
+    // URLs resultantes: /api/admin/categories...
+    Route::get('categories', [CategoryController::class, 'index']);
+    Route::post('categories', [CategoryController::class, 'store']);
+    Route::put('categories/{category}', [CategoryController::class, 'update']); // Usa Route Model Binding para mayor claridad  
+    Route::delete('categories/{id}', [CategoryController::class, 'destroy']);    
 });
 
 

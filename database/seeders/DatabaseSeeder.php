@@ -30,5 +30,9 @@ class DatabaseSeeder extends Seeder
 
         // 3. ASIGNAR EL ROL (Paso clave)
         $user->assignRole($adminRole);
+
+        $this->call([
+            CategorySeeder::class,
+        ]);
     }
 }
