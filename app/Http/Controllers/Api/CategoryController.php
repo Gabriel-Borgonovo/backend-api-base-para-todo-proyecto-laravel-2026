@@ -119,7 +119,7 @@ class CategoryController extends Controller
      * DELETE /api/admin/categories/{id}
      * Elimina una categoría si no tiene comercios asociados.
      */
-    public function destroy(Request $request, $id) 
+    public function destroy(Request $request, int $id) 
     {
         // 1. APLICAR SEGURIDAD
         if (!$request->user()->hasRole('Admin')) {
